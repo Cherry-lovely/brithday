@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>生日快乐 ✨</title>
+  <style>
+    :root{
+      --bgA:#070a1a;
+      --bgB:#2b0b3f;
+      --bgC:#061826;
+      --glass: rgba(255,255,255,.10);
+      --stroke: rgba(255,255,255,.20);
+      --txt: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.72);
+      --shadow: 0 20px 80px rgba(0,0,0,.55);
+      --gold:#ffd86a;
+      --pink:#ff5ecb;
+      --cyan:#49d7ff;
+      --lime:#9effb3;
+      --safeTop: env(safe-area-inset-top);
+      --safeBottom: env(safe-area-inset-bottom);
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      color:var(--txt);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      background:
+        radial-gradient(1200px 900px at 15% 10%, rgba(255,94,203,.22), transparent 60%),
+        radial-gradient(1000px 700px at 85% 20%, rgba(73,215,255,.18), transparent 62%),
+        radial-gradient(900px 700px at 70% 92%, rgba(158,255,179,.12), transparent 60%),
+        linear-gradient(120deg, var(--bgA), var(--bgB), var(--bgC));
+      overflow-x:hidden;
+    }
+
+    /* 背景层（尽量用纯 CSS，减少计算） */
+    .stars, .aurora, .noise{ position:fixed; inset:0; pointer-events:none; }
+    .stars{
+      background:
+        radial-gradient(2px 2px at 12% 22%, rgba(255,255,255,.8), transparent 60%),
+        radial-gradient(1px 1px at 30% 80%, rgba(255,255,255,.7), transparent 60%),
+        radial-gradient(1.5px 1.5px at 62% 32%, rgba(255,255,255,.7), transparent 60%),
+        radial-gradient(2px 2px at 82% 62%, rgba(255,255,255,.65), transparent 60%),
+        radial-gradient(1.2px 1.2px at 55% 75%, rgba(255,255,255,.6), transparent 60%),
+        radial-gradient(1px 1px at 15% 55%, rgba(255,255,255,.55), transparent 60%);
+      opacity:.65;
+      filter: drop-shadow(0 0 10px rgba(255,255,255,.08));
+      animation: twinkle 7s ease-in-out infinite;
+    }
+    @keyframes twinkle{ 0%,100%{ opacity:.55; } 50%{ opacity:.82; } }
+
+    .aurora{
+      background:
+        radial-gradient(900px 520px at 12% 40%, rgba(255,94,203,.16), transparent 62%),
+        radial-gradient(900px 600px at 86% 28%, rgba(73,215,255,.12), transparent 62%),
+        radial-gradient(900px 700px at 55% 92%, rgba(158,255,179,.09), transparent 64%);
+      mix-blend-mode: screen;
+      filter: blur(18px) saturate(1.1);
+      animation: drift 12s ease-in-out infinite;
+    }
+    @keyframes drift{ 0%,100%{ transform:translate3d(0,0,0) scale(1);} 50%{ transform:translate3d(-10px,10px,0) scale(1.03);} }
+
+    .noise{
+      opacity:.08;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+      background-size:160px 160px;
+      mix-blend-mode: overlay;
+    }
+
+    /* 轻量特效 Canvas（默认低功耗；需要时才爆发） */
+    canvas#fx{
+      position:fixed;
+      inset:0;
+      width:100%;
+      height:100%;
+      pointer-events:none;
+    }
+
+    /* 主体布局：更稳的移动端高度 */
+    .wrap{
+      min-height: 100dvh;
+      display:grid;
+      place-items:center;
+      padding: calc(18px + var(--safeTop)) 18px calc(18px + var(--safeBottom));
+    }
+
+    .card{
+      width:min(980px, 94vw);
+      border-radius:28px;
+      padding:24px;
+      background: linear-gradient(180deg, rgba(255,255,255,.15), rgba(255,255,255,.06));
+      border:1px solid var(--stroke);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      overflow:hidden;
+      position:relative;
+      transform: translateZ(0);
+    }
+    .card::before{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      background:
+        radial-gradient(600px 280px at 20% 0%, rgba(255,216,106,.18), transparent 58%),
+        radial-gradient(520px 320px at 92% 25%, rgba(255,94,203,.18), transparent 62%),
+        radial-gradient(520px 320px at 60% 115%, rgba(73,215,255,.14), transparent 62%);
+      filter: blur(16px);
+      opacity:.9;
+      z-index:0;
+    }
+    .card > *{ position:relative; z-index:1; }
+
+    .grid{
+      display:grid;
+      gap:16px;
+      grid-template-columns: 1.08fr .92fr;
+      align-items:stretch;
+    }
+    @media (max-width: 860px){
+      .grid{ grid-template-columns: 1fr; }
+      .card{ padding:20px; }
+      body{ overflow-y:auto; }
+    }
+
+    .badge{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      padding:10px 14px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.10);
+      width: fit-content;
+    }
+    .badge .dot{
+      width:10px; height:10px; border-radius:50%;
+      background: conic-gradient(from 180deg, var(--gold), var(--pink), var(--cyan), var(--lime), var(--gold));
+      filter: drop-shadow(0 0 12px rgba(255,216,106,.30));
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse{ 0%,100%{ transform:scale(1); opacity:.9;} 50%{ transform:scale(1.25); opacity:1;} }
+
+    h1{
+      margin:14px 0 10px;
+      font-size: clamp(34px, 4.8vw, 62px);
+      line-height:1.05;
+      letter-spacing:.5px;
+      font-weight: 860;
+      text-shadow: 0 14px 44px rgba(0,0,0,.35);
+    }
+
+    .shine{
+      background: linear-gradient(90deg, rgba(255,255,255,.72), rgba(255,216,106,1), rgba(255,94,203,1), rgba(73,215,255,1), rgba(255,255,255,.66));
+      -webkit-background-clip:text;
+      background-clip:text;
+      color:transparent;
+      background-size: 230% 100%;
+      animation: sheen 6s ease-in-out infinite;
+    }
+    @keyframes sheen{ 0%,100%{ background-position: 0% 50%; } 50%{ background-position: 100% 50%; } }
+
+    .sub{
+      margin:0;
+      font-size: clamp(14px, 1.6vw, 18px);
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 56ch;
+    }
+
+    .controls{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top: 16px;
+    }
+
+    .btn{
+      appearance:none;
+      border:1px solid rgba(255,255,255,.20);
+      background: rgba(255,255,255,.10);
+      color: var(--txt);
+      padding: 12px 14px;
+      border-radius: 14px;
+      cursor:pointer;
+      font-weight: 700;
+      letter-spacing:.2px;
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      box-shadow: 0 16px 50px rgba(0,0,0,.24);
+      transition: transform .12s ease, background .12s ease, border-color .12s ease;
+      user-select:none;
+    }
+    .btn:hover{ transform: translateY(-1px); background: rgba(255,255,255,.13); border-color: rgba(255,255,255,.28); }
+    .btn:active{ transform: translateY(0px) scale(.98); }
+
+    .btn.primary{
+      border-color: rgba(255,216,106,.35);
+      background:
+        radial-gradient(140px 70px at 30% 20%, rgba(255,255,255,.16), transparent 55%),
+        linear-gradient(135deg, rgba(255,216,106,.20), rgba(255,94,203,.16), rgba(73,215,255,.12));
+    }
+
+    .kbd{
+      font-size: 12px;
+      opacity:.85;
+      padding: 4px 8px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,.18);
+      background: rgba(0,0,0,.18);
+    }
+
+    .panel{
+      border-radius: 22px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.16);
+      padding: 18px;
+      overflow:hidden;
+      position:relative;
+      box-shadow: 0 18px 60px rgba(0,0,0,.26);
+    }
+
+    .panel::after{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      background:
+        radial-gradient(360px 220px at 25% 10%, rgba(255,216,106,.16), transparent 62%),
+        radial-gradient(360px 220px at 90% 55%, rgba(73,215,255,.14), transparent 62%);
+      filter: blur(18px);
+      opacity:.85;
+      z-index:0;
+      pointer-events:none;
+    }
+    .panel > *{ position:relative; z-index:1; }
+
+    .gift{
+      width:100%;
+      aspect-ratio: 5/4;
+      border-radius: 18px;
+      display:grid;
+      place-items:center;
+      background:
+        radial-gradient(240px 180px at 35% 25%, rgba(255,255,255,.14), transparent 60%),
+        linear-gradient(135deg, rgba(255,94,203,.20), rgba(73,215,255,.14), rgba(158,255,179,.09));
+      border:1px solid rgba(255,255,255,.16);
+      overflow:hidden;
+      position:relative;
+    }
+
+    /* 礼盒：纯 CSS，开合轻量 */
+    .box{
+      position:relative;
+      width:min(320px, 78%);
+      height: 62%;
+      filter: drop-shadow(0 18px 40px rgba(0,0,0,.33));
+      transform: translateZ(0);
+    }
+    .lid{
+      position:absolute;
+      left:0; right:0;
+      top:-10%;
+      height:38%;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,.10));
+      border:1px solid rgba(255,255,255,.20);
+      transform-origin: 50% 90%;
+      transform: rotateX(0deg);
+      transition: transform .55s cubic-bezier(.2,.8,.2,1);
+      will-change: transform;
+    }
+    .body{
+      position:absolute;
+      left:0; right:0;
+      bottom:0;
+      height:72%;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.08));
+      border:1px solid rgba(255,255,255,.18);
+      overflow:hidden;
+    }
+    .ribbonV, .ribbonH{
+      position:absolute;
+      background: linear-gradient(180deg, rgba(255,216,106,.92), rgba(255,94,203,.82));
+      opacity:.95;
+    }
+    .ribbonV{ width: 14%; left:43%; top:0; bottom:0; }
+    .ribbonH{ height: 16%; left:0; right:0; top:42%; }
+
+    .bow{
+      position:absolute;
+      top:-20%;
+      left:50%;
+      transform: translateX(-50%);
+      width:38%;
+      height:42%;
+      display:grid;
+      place-items:center;
+    }
+    .bow:before, .bow:after{
+      content:"";
+      position:absolute;
+      width:48%;
+      height:60%;
+      top:18%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,216,106,.92), rgba(73,215,255,.66));
+      border:1px solid rgba(255,255,255,.16);
+    }
+    .bow:before{ left:0; transform: rotate(-16deg); }
+    .bow:after{ right:0; transform: rotate(16deg); }
+    .knot{
+      width:22%;
+      height:22%;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.32), rgba(255,216,106,.92));
+      border:1px solid rgba(255,255,255,.18);
+      box-shadow: 0 10px 24px rgba(0,0,0,.20);
+      z-index:1;
+    }
+    .open .lid{ transform: rotateX(55deg) translateY(-8px); }
+
+    .wish{
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.16);
+      line-height:1.75;
+      color: rgba(255,255,255,.86);
+    }
+    .wish strong{ color: rgba(255,216,106,.98); }
+
+    .footer{
+      margin-top: 12px;
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      font-size: 12px;
+      color: rgba(255,255,255,.58);
+    }
+    .tag{
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.14);
+    }
+
+    /* Toast */
+    .toast{
+      position:fixed;
+      left:50%;
+      bottom: calc(18px + var(--safeBottom));
+      transform: translateX(-50%);
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(0,0,0,.34);
+      border:1px solid rgba(255,255,255,.16);
+      color: rgba(255,255,255,.85);
+      font-size: 13px;
+      box-shadow: 0 18px 60px rgba(0,0,0,.35);
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .22s ease, transform .22s ease;
+      z-index: 20;
+    }
+    .toast.show{ opacity:1; transform: translateX(-50%) translateY(-4px); }
+
+    /* 减少动画支持 */
+    @media (prefers-reduced-motion: reduce){
+      .aurora, .stars, .shine, .badge .dot{ animation:none !important; }
+      .lid, .btn{ transition:none !important; }
+      canvas#fx{ display:none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="aurora"></div>
+  <div class="noise"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <div class="wrap">
+    <main class="card" id="card" role="main" aria-label="生日祝福页面">
+      <div class="grid">
+        <!-- 左侧：标题 + 交互（不出现朋友名字） -->
+        <section>
+          <div class="badge">
+            <span class="dot" aria-hidden="true"></span>
+            <span>Happy Birthday • 祝你今天闪闪发光</span>
+          </div>
+
+          <h1>
+            <span class="shine">生日快乐！</span>
+          </h1>
+
+          <p class="sub" id="subtitle">
+            愿你新的一岁：好运爆棚、心想事成、每天都被温柔对待。
+            <br />
+            <span class="shine">今天只管开心，快乐请你全额领取。</span>
+          </p>
+
+          <div class="controls">
+            <button class="btn primary" id="btnBoom" type="button">🎆 放烟花 <span class="kbd">Space</span></button>
+            <button class="btn" id="btnOpen" type="button">🎁 打开礼物盒</button>
+            <button class="btn" id="btnWish" type="button">💌 自定义祝福</button>
+            <button class="btn" id="btnPerf" type="button">⚡ 省电模式</button>
+          </div>
+
+          <div class="panel" style="margin-top:14px; padding:14px;">
+            <div class="footer" style="margin-top:0;">
+              <span class="tag">📱 手机端已适配</span>
+              <span class="tag">🧊 玻璃拟态 + 霓虹渐变</span>
+              <span class="tag">🎇 点击任意位置也能放烟花</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 右侧：礼盒 + 祝福内容 -->
+        <aside class="panel" aria-label="礼物与祝福">
+          <div class="gift" id="gift">
+            <div class="box" id="box">
+              <div class="lid"></div>
+              <div class="bow"><div class="knot"></div></div>
+              <div class="body">
+                <div class="ribbonV"></div>
+                <div class="ribbonH"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="wish" id="wishBox">
+            <div style="font-size:14px; color:rgba(255,255,255,.75); margin-bottom:8px;">💬 给你的祝福</div>
+            <div style="font-size:18px; font-weight:780; margin-bottom:10px;">
+              <span id="line" class="shine">愿你每天都闪闪发光✨</span>
+            </div>
+            <div id="longWish">
+              愿你把烦恼都丢进风里，把快乐装进口袋里；
+              愿你每一次努力都有回响，每一次选择都通向更好的自己。
+              <br /><br />
+              今天，<strong>只管开心</strong>。我们都在你身边，替你把世界的温柔打包送达。
+            </div>
+          </div>
+
+          <div class="footer">
+            <span>提示：按 <b>Space</b> 放烟花</span>
+            <span id="date"></span>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ===== 小工具 =====
+    const $ = (s)=>document.querySelector(s);
+    const toastEl = $('#toast');
+    let toastTimer;
+    function toast(msg){
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=>toastEl.classList.remove('show'), 1600);
+    }
+
+    // 日期
+    const d = new Date();
+    $('#date').textContent = d.toLocaleDateString('zh-CN', { year:'numeric', month:'long', day:'numeric' });
+
+    // ===== 礼物盒开合 =====
+    const gift = $('#gift');
+    function toggleBox(open){
+      const isOpen = gift.classList.contains('open');
+      const next = (open === undefined) ? !isOpen : !!open;
+      gift.classList.toggle('open', next);
+      toast(next ? '礼物打开啦！🎉' : '礼物合上了~');
+      if(next) boom(1);
+    }
+    $('#btnOpen').addEventListener('click', ()=>toggleBox());
+    gift.addEventListener('click', ()=>toggleBox());
+
+    // ===== 自定义祝福（不写名字也更私密） =====
+    $('#btnWish').addEventListener('click', ()=>{
+      const currentLine = $('#line').textContent.trim();
+      const currentLong = $('#longWish').innerText.trim();
+      const newLine = prompt('输入一句话祝福（简短一点更有力量）：', currentLine);
+      if(newLine === null) return;
+      const newLong = prompt('输入一段祝福（可换行）：', currentLong);
+      if(newLong === null) return;
+      $('#line').textContent = (newLine.trim() || currentLine).slice(0, 50);
+      $('#longWish').innerText = (newLong.trim() || currentLong);
+      toast('祝福已更新 💌');
+      boom(1);
+    });
+
+    // ===== 性能：省电模式 =====
+    let lowPower = false;
+    const perfBtn = $('#btnPerf');
+    function applyPerf(){
+      // 省电：更低 DPR、更少粒子、关掉持续尾迹
+      toast(lowPower ? '省电模式已开启 ⚡' : '省电模式已关闭 ✨');
+      perfBtn.textContent = lowPower ? '✨ 华丽模式' : '⚡ 省电模式';
+      resize();
+    }
+    perfBtn.addEventListener('click', ()=>{ lowPower = !lowPower; applyPerf(); });
+
+    // ===== Canvas 特效：优化要点 =====
+    // 1) 默认不做“持续纸屑雨”
+    // 2) DPR 上限更低（省性能）
+    // 3) 粒子数量明显减少
+    // 4) 只在触发时爆发
+
+    const canvas = $('#fx');
+    const ctx = canvas.getContext('2d', { alpha: true });
+    let W=0, H=0, DPR=1;
+
+    function resize(){
+      const cap = lowPower ? 1.0 : 1.5; // 关键：降低 DPR 上限
+      DPR = Math.min(cap, window.devicePixelRatio || 1);
+      W = Math.floor(window.innerWidth * DPR);
+      H = Math.floor(window.innerHeight * DPR);
+      canvas.width = W;
+      canvas.height = H;
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const palette = ['#ffd86a', '#ff5ecb', '#49d7ff', '#9effb3', '#ffffff'];
+    const particles = [];
+
+    function rand(a,b){ return a + Math.random()*(b-a); }
+    function pick(arr){ return arr[(Math.random()*arr.length)|0]; }
+
+    function addBurst(x,y, intensity=1){
+      const base = lowPower ? 80 : 140;
+      const count = Math.floor(base * intensity);
+      for(let i=0;i<count;i++){
+        const ang = rand(0, Math.PI*2);
+        const sp = rand(1.8, 7.8) * DPR;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang)*sp,
+          vy: Math.sin(ang)*sp - rand(0.5, 2.2)*DPR,
+          g: rand(0.05, 0.12)*DPR,
+          r: rand(1.6, 4.2)*DPR,
+          c: pick(palette),
+          a: 1,
+          life: rand(40, 90)
+        });
+      }
+    }
+
+    function boom(times=1){
+      for(let i=0;i<times;i++){
+        const x = rand(W*0.22, W*0.78);
+        const y = rand(H*0.20, H*0.55);
+        addBurst(x, y, 1);
+      }
+    }
+
+    $('#btnBoom').addEventListener('click', ()=>{ boom(2); toast('烟花送达 🎆'); });
+    window.addEventListener('keydown', (e)=>{
+      if(e.code === 'Space'){
+        e.preventDefault();
+        boom(2);
+      }
+    });
+    window.addEventListener('pointerdown', (e)=>{
+      addBurst(e.clientX * DPR, e.clientY * DPR, 0.7);
+    });
+
+    // 绘制循环（粒子为空时尽量轻）
+    let last = performance.now();
+    function draw(now){
+      const dt = Math.min(32, now - last);
+      last = now;
+
+      // 粒子为空：偶尔清一下就行
+      if(particles.length === 0){
+        ctx.clearRect(0,0,W,H);
+        requestAnimationFrame(draw);
+        return;
+      }
+
+      // 尾迹：省电模式更少绘制
+      if(lowPower){
+        ctx.clearRect(0,0,W,H);
+      }else{
+        ctx.fillStyle = 'rgba(0,0,0,0.18)';
+        ctx.fillRect(0,0,W,H);
+      }
+
+      for(let i=particles.length-1;i>=0;i--){
+        const p = particles[i];
+        p.vx *= 0.985;
+        p.vy = (p.vy + p.g) * 0.995;
+        p.x += p.vx * (dt/16);
+        p.y += p.vy * (dt/16);
+        p.life -= (dt/16);
+        p.a = Math.min(1, p.life/22);
+
+        ctx.globalAlpha = Math.max(0, p.a);
+        ctx.fillStyle = p.c;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+        ctx.fill();
+
+        if(p.life <= 0 || p.y > H + 60*DPR) particles.splice(i,1);
+      }
+      ctx.globalAlpha = 1;
+
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+
+    // 初始轻量来一下（更温和）
+    setTimeout(()=>boom(1), 600);
+
+    // 初始提示
+    setTimeout(()=>toast('点击任意位置放烟花 🎇'), 900);
+  </script>
+</body>
+</html>
